@@ -1,0 +1,98 @@
+# Project PIONEER - Prometheus Alert Rules
+# Reference: docs/IMPLEMENTATION_GUIDE.md Section 11
+
+groups:
+  - name: pioneer-slo-alerts
+    interval: 1m
+    rules:
+      - alert: PioneerIngestLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(pioneer_ingest_latency_seconds_bucket[5m])) by (le)) > 2
+        for: 15m
+        labels:
+          severity: critical
+          service: pioneer
+        annotations:
+          summary: "PIONEER ingest latency above SLO"
+          description: "p95 ingest latency exceeded 2 seconds for the past 15 minutes."
+
+      - alert: PioneerExportSuccessDrop
+        expr: sum(rate(pioneer_export_total{status="success"}[5m])) /
+              sum(rate(pioneer_export_total[5m])) < 0.999
+        for: 5m
+        labels:
+          severity: critical
+          service: pioneer
+        annotations:
+          summary: "PIONEER export success below 99.9%"
+          description: "Export success ratio dropped below target."
+
+      - alert: PioneerDurabilityRisk
+        expr: (sum(rate(pioneer_items_accepted_total[10m])) - sum(rate(pioneer_export_total{status="success"}[10m]))) /
+              sum(rate(pioneer_items_accepted_total[10m])) > 0.005
+        for: 10m
+        labels:
+          severity: warning
+          service: pioneer
+        annotations:
+          summary: "PIONEER durability at risk"
+          description: "More than 0.5% of accepted items not exported successfully."
+
+      - alert: PioneerQueueDepthHigh
+        expr: max(pioneer_queue_depth{queue_name="ingestion"}) > 8000
+        for: 10m
+        labels:
+          severity: warning
+          service: pioneer
+        annotations:
+          summary: "PIONEER ingestion queue depth high"
+          description: "Queue depth exceeded 8,000 items for more than 10 minutes."
+
+      - alert: PioneerIdempotencyConflicts
+        expr: sum(rate(pioneer_idempotency_conflicts_total[5m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: pioneer
+        annotations:
+          summary: "PIONEER experiencing multiple idempotency conflicts"
+          description: "Investigate client behaviour reusing conflicting keys."
+
+      - alert: PioneerDLQBacklog
+        expr: sum(pioneer_dlq_items_total{status="pending"}) > 100
+        for: 30m
+        labels:
+          severity: warning
+          service: pioneer
+        annotations:
+          summary: "PIONEER DLQ backlog growing"
+          description: "Pending DLQ items exceeded threshold."
+
+      - alert: PioneerPIIBudgetBreach
+        expr: max(pioneer_pii_budget_current / pioneer_pii_budget_limit) > 0.95
+        for: 5m
+        labels:
+          severity: warning
+          service: pioneer
+        annotations:
+          summary: "PIONEER tenant nearing PII budget limit"
+          description: "Top tenant is using more than 95% of PII allocation."
+
+      - alert: PioneerReadyzDegraded
+        expr: probe_success{job="pioneer-readyz"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: pioneer
+        annotations:
+          summary: "PIONEER readiness failing"
+          description: "Readiness probe failing for 3 minutes."
+
+      - alert: PioneerHealthzDown
+        expr: probe_success{job="pioneer-healthz"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: pioneer
+        annotations:
+          summary: "PIONEER liveness check failing"
+          description: "Health check endpoint returned non-200."

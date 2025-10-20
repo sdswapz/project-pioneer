@@ -1,0 +1,143 @@
+{
+  "dashboard": {
+    "title": "Semantic Intelligence - Quality Dashboard",
+    "tags": ["pioneer", "semantic", "quality"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Dedup Precision (Target: ≥95%)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "pioneer_analyst_merge_accept_rate{tenant_id=\"$tenant\"}",
+            "legendFormat": "Analyst Accept Rate (Precision Proxy)"
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 0.95,
+            "color": "green",
+            "label": "Target"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Dedup Ratio (Higher = Better)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(pioneer_items_received_total[5m])) / sum(rate(pioneer_items_canonical_total[5m]))",
+            "legendFormat": "Dedup Ratio (Observations per Canonical)"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "False Merge Rate (Lower = Better)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pioneer_false_merge_total[5m]) / rate(pioneer_semantic_dedup_matches_total[5m])",
+            "legendFormat": "False Merge Rate"
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 0.05,
+            "color": "red",
+            "label": "Alert"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Semantic vs Deterministic Matches",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "sum(rate(pioneer_items_canonical_total[5m])) - sum(rate(pioneer_semantic_dedup_matches_total[5m]))",
+            "legendFormat": "Deterministic"
+          },
+          {
+            "expr": "sum(rate(pioneer_semantic_dedup_matches_total[5m]))",
+            "legendFormat": "Semantic"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Cosine Guardrail Corrections (HNSW Drift)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pioneer_cosine_guardrail_corrections_total[5m]) / rate(pioneer_semantic_dedup_matches_total[5m])",
+            "legendFormat": "Correction Rate"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Semantic-to-Deterministic Convergence (Recall Proxy)",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "pioneer_semantic_to_deterministic_convergence{tenant_id=\"$tenant\"}",
+            "legendFormat": "Convergence Rate"
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 0.70,
+            "color": "green",
+            "label": "Target"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Analyst Override Activity",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pioneer_analyst_overrides_total{action=\"split\"}[5m])",
+            "legendFormat": "Splits (False Positives)"
+          },
+          {
+            "expr": "rate(pioneer_analyst_overrides_total{action=\"merge\"}[5m])",
+            "legendFormat": "Merges (False Negatives)"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Embedding Cache Hit Ratio (Target: ≥80%)",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "pioneer_embedding_cache_hit_ratio",
+            "legendFormat": "Cache Hit Ratio"
+          }
+        ],
+        "thresholds": [
+          {
+            "value": 0.80,
+            "color": "green",
+            "label": "Target"
+          }
+        ]
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "tenant",
+          "type": "query",
+          "query": "label_values(pioneer_items_received_total, tenant_id)"
+        }
+      ]
+    }
+  }
+}
+

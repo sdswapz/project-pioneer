@@ -1,0 +1,101 @@
+version: "3.9"
+
+services:
+  # PostgreSQL Database
+  postgres-pioneer:
+    image: postgres:15
+    container_name: pioneer-postgres
+    environment:
+      POSTGRES_DB: pioneer_db
+      POSTGRES_USER: pioneer_app
+      POSTGRES_PASSWORD: pioneer_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - pioneer-pg-data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pioneer_app -d pioneer_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis (Celery Broker)
+  redis:
+    image: redis:7-alpine
+    container_name: pioneer-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PIONEER API Server
+  pioneer-api:
+    build: .
+    container_name: pioneer-api
+    command: uvicorn pioneer_service.asgi:application --host 0.0.0.0 --port 8030 --reload
+    ports:
+      - "8030:8030"
+    depends_on:
+      postgres-pioneer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DB_NAME=pioneer_db
+      - DB_USER=pioneer_app
+      - DB_PASSWORD=pioneer_pass
+      - DB_HOST=postgres-pioneer
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/3
+      - AEGIS_API_URL=http://host.docker.internal:8010
+      - MAGELLAN_API_URL=http://host.docker.internal:8020
+      - DEBUG=True
+    volumes:
+      - .:/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8030/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Celery Worker
+  pioneer-worker:
+    build: .
+    container_name: pioneer-worker
+    command: celery -A pioneer_service worker -l INFO -Q ingestion,export
+    depends_on:
+      postgres-pioneer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DB_NAME=pioneer_db
+      - DB_USER=pioneer_app
+      - DB_PASSWORD=pioneer_pass
+      - DB_HOST=postgres-pioneer
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/3
+      - AEGIS_API_URL=http://host.docker.internal:8010
+      - MAGELLAN_API_URL=http://host.docker.internal:8020
+    volumes:
+      - .:/app
+
+  # Celery Beat (Scheduler)
+  pioneer-beat:
+    build: .
+    container_name: pioneer-beat
+    command: celery -A pioneer_service beat -l INFO
+    depends_on:
+      - redis
+    environment:
+      - REDIS_URL=redis://redis:6379/3
+    volumes:
+      - .:/app
+
+volumes:
+  pioneer-pg-data:
+

@@ -1,0 +1,28 @@
+GoSentrix Internal Source License (GISL-1.0)
+
+Copyright (c) 2025 GoSentrix Labs, Inc. All rights reserved.
+
+Permission is hereby granted to employees, contractors, and authorized
+partners of GoSentrix Labs ("Licensees") to access, view, use, and modify
+this software solely within GoSentrix-approved environments and systems.
+
+Redistribution, sublicensing, or any use of this software (in whole or in part)
+outside authorized GoSentrix infrastructure is strictly prohibited without
+prior written consent from GoSentrix Labs, Inc.
+
+Licensees must comply with all internal security, confidentiality, and data
+handling policies defined by GoSentrix Labs.
+
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM USE OF THIS SOFTWARE.
+
+Mission Context:
+This repository is part of the GoSentrix Deep Space Program — internal
+research and development for secure application-lifecycle intelligence.
+
+Version 1.0   Effective Date: January 1, 2025  
+For inquiries, contact: legal@gosentrix.com  |  security@gosentrix.com
+
